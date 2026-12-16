@@ -254,14 +254,14 @@ main() {
       ;;
     preflight)
       check_dependency_registry keylix-core preflight
-      cargo publish --dry-run --locked -p keylix-core
+      cargo publish --dry-run --locked -p keylix-core --registry crates-io
       printf 'keylix-release: core local non-upload preflight PASS at %s\n' "$expected_sha"
       ;;
     publish-one)
       check_evidence_directory
       require_unpublished "$crate_name"
       check_dependency_registry "$crate_name" publish-one
-      cargo publish --dry-run --locked -p "$crate_name"
+      cargo publish --dry-run --locked -p "$crate_name" --registry crates-io
       local package_archive="target/package/$crate_name-$version.crate"
       [[ -f "$package_archive" ]] || deny 'expected locally verified package archive missing'
       local local_checksum
@@ -278,7 +278,7 @@ main() {
           "$expected_sha" "$crate_name" "$version" "$local_checksum" > "$receipt"
       )
       # Deliberate explicit operator side effect: only this command uploads.
-      cargo publish --locked -p "$crate_name"
+      cargo publish --locked -p "$crate_name" --registry crates-io
       printf 'publication_cli_exit=0\n' >> "$receipt"
       # Registry index propagation can lag upload. If this check fails, retain
       # the attempted-publication receipt and NEVER retry upload automatically.

@@ -1,0 +1,241 @@
+{
+  "_description": "Genuine independently signed synthetic ES256 proof reference segments; reconstruct compact JWS as protected.payload.signature for canonical Rust verification. Structured segments preserve full-tree JWT secret scanning without a blanket exception; no live credentials.",
+  "_provenance": {
+    "algorithm": "ES256",
+    "source": "offline Python cryptography/OpenSSL ECDSA generator, synthetic P-256 scalar 1 (test-only)",
+    "oracle": "Keylix DpopVerifier: joins protected.payload.signature, checks bound semantics, signature, nonce, ath, replay and negative cases. Platform signers need not match reference signatures.",
+    "clockUnix": 1700000000
+  },
+  "profile": "v1",
+  "algorithm": "ES256",
+  "vectors": [
+    {
+      "id": "positive-01",
+      "description": "GET simple target",
+      "valid": true,
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/resource"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-01",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wMSIsImh0bSI6IkdFVCIsImh0dSI6Imh0dHBzOi8vYXBpLmV4YW1wbGUuY29tL3Jlc291cmNlIiwiaWF0IjoxNzAwMDAwMDAwfQ",
+        "signature": "JCi0JJ0lR8SA7MLHvhLIsdSdwil3q8w52hcVklQjsodt51QlQKShToudcSCGGtLMItCDowG5DUTnPYXZmhK1HA"
+      }
+    },
+    {
+      "id": "positive-02",
+      "description": "POST query and fragment stripped",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.com/resource?sort=desc#ignored"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-02",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wMiIsImh0bSI6IlBPU1QiLCJodHUiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbS9yZXNvdXJjZSIsImlhdCI6MTcwMDAwMDAwMH0",
+        "signature": "RKeEp8ppExulqcX74eagE5AhnkV29RxuN5hj0ZliQOyN8TRlH_zEBOIsWWH_iY1Pj91t2htVs_ooosBAMdQtGA"
+      }
+    },
+    {
+      "id": "positive-03",
+      "description": "PUT normalized dot segments",
+      "valid": true,
+      "request": {
+        "method": "PUT",
+        "url": "https://api.example.com/a/./b/../asset?x=1"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-03",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wMyIsImh0bSI6IlBVVCIsImh0dSI6Imh0dHBzOi8vYXBpLmV4YW1wbGUuY29tL2EvYXNzZXQiLCJpYXQiOjE3MDAwMDAwMDB9",
+        "signature": "7bmkztj5cxfMbHp1GG4CcyVBNLYLcx4eTxtOWdI-_FQERaD6VQziU1pNZ_2tEbPl4XyKvDDh5meb7GDSpXsxxA"
+      }
+    },
+    {
+      "id": "positive-04",
+      "description": "PATCH uppercase origin and percent escape",
+      "valid": true,
+      "request": {
+        "method": "PATCH",
+        "url": "HTTPS://API.EXAMPLE.COM:443/api/%7eprofile?a=3"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-04",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wNCIsImh0bSI6IlBBVENIIiwiaHR1IjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vYXBpL35wcm9maWxlIiwiaWF0IjoxNzAwMDAwMDAwfQ",
+        "signature": "cjjc0XEkZd7rp-ipVaKX5RlSb-U5MiGThXKniVdUIm-YC8towwsWmugm8-BohDtqJa_luj88XFXkMxJSkGAGiQ"
+      }
+    },
+    {
+      "id": "positive-05",
+      "description": "DELETE default HTTP port",
+      "valid": true,
+      "request": {
+        "method": "DELETE",
+        "url": "http://api.example.com:80/items/5"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-05",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wNSIsImh0bSI6IkRFTEVURSIsImh0dSI6Imh0dHA6Ly9hcGkuZXhhbXBsZS5jb20vaXRlbXMvNSIsImlhdCI6MTcwMDAwMDAwMH0",
+        "signature": "BorvYiRamjxeDH3WsmH7JLCKT_TqEQv9thwFaDfH2Z38TH0fyijZnsO9NYa2-EBjbHSP2s3tZM20G8M8bh1G-Q"
+      }
+    },
+    {
+      "id": "positive-06",
+      "description": "GET access-token ath only",
+      "valid": true,
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/resource?x=2",
+        "accessToken": "synthetic-only-token-a"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-06",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wNiIsImh0bSI6IkdFVCIsImh0dSI6Imh0dHBzOi8vYXBpLmV4YW1wbGUuY29tL3Jlc291cmNlIiwiaWF0IjoxNzAwMDAwMDAwLCJhdGgiOiJHN3A1enJOMy1ZOHZyTWs1aTVxc0pUSDNMZGRJdWN0YXk2THRrRjJvWnA0In0",
+        "signature": "ruPyGSVQFeYrpzi-2V1wIVyHiTjkefa378_pByiXhkLb0zs_QPAD5N9b5EFog8nqZrp91ImokpaJ3VJ999p8lA"
+      }
+    },
+    {
+      "id": "positive-07",
+      "description": "POST AS nonce only",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://as.example.com/oauth/token",
+        "nonce": "synthetic-as-nonce-01"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-07",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wNyIsImh0bSI6IlBPU1QiLCJodHUiOiJodHRwczovL2FzLmV4YW1wbGUuY29tL29hdXRoL3Rva2VuIiwiaWF0IjoxNzAwMDAwMDAwLCJub25jZSI6InN5bnRoZXRpYy1hcy1ub25jZS0wMSJ9",
+        "signature": "V75okcsBCgKzA49PtTY8pOFh4EzoqBGDc4ur0aL_L7hLE6q0qttG_P6jc0lR2PfqRGo6qBREJiMb26e0r89Gcw"
+      }
+    },
+    {
+      "id": "positive-08",
+      "description": "POST resource token and nonce",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.com/accounts",
+        "accessToken": "synthetic-only-token-b",
+        "nonce": "synthetic-rs-nonce-02"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-08",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wOCIsImh0bSI6IlBPU1QiLCJodHUiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbS9hY2NvdW50cyIsImlhdCI6MTcwMDAwMDAwMCwiYXRoIjoiRHpTWllHaXRYTjhZTWFhWWlHR2RvLUpQQi1LdUx4M3lBbGJnX21laUxsTSIsIm5vbmNlIjoic3ludGhldGljLXJzLW5vbmNlLTAyIn0",
+        "signature": "-IKV5DDoromwxVyKHMDxX6yg39I5FmRaUSkis5MSONbsDFnsnVATtwSY7wAH2VnglitgGs0A1BU_ga96Wgb4HA"
+      }
+    },
+    {
+      "id": "positive-09",
+      "description": "GET resource token and nonce with query",
+      "valid": true,
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/v1/items?take=2",
+        "accessToken": "synthetic-only-token-c",
+        "nonce": "synthetic-rs-nonce-03"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-09",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0wOSIsImh0bSI6IkdFVCIsImh0dSI6Imh0dHBzOi8vYXBpLmV4YW1wbGUuY29tL3YxL2l0ZW1zIiwiaWF0IjoxNzAwMDAwMDAwLCJhdGgiOiJKc1RKdTFvajNRM1FVVjN0Um1MZ2Jxa2J3eEhkSTYyUmlTV1U0cVgwMUpJIiwibm9uY2UiOiJzeW50aGV0aWMtcnMtbm9uY2UtMDMifQ",
+        "signature": "ppC0y1Nstd8XF-nKyBJ__3ejHyUq0VdxRUUv3fT_WAoNsFxItSr79LpMfhCffpxaIs8JhmutX6-_owwRm1TYfQ"
+      }
+    },
+    {
+      "id": "positive-10",
+      "description": "PATCH resource token and nonce",
+      "valid": true,
+      "request": {
+        "method": "PATCH",
+        "url": "https://api.example.com/v1/items/123",
+        "accessToken": "synthetic-only-token-d",
+        "nonce": "synthetic-rs-nonce-04"
+      },
+      "key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY",
+        "y": "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+      },
+      "fixedJti": "keylix-fixture-10",
+      "fixedIat": 1700000000,
+      "expectedProofSegments": {
+        "protected": "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYXhmUjh1RXNRa2Y0dk9ibFk2UkE4bmNEZllFdDZ6T2c5S0U1UmRpWXdwWSIsInkiOiJULU5DNHY0YWY1dU81LXRLZkEtZUZpdk9NMWRyTVY3T3k3WkFhRGVfVWZVIn19",
+        "payload": "eyJqdGkiOiJrZXlsaXgtZml4dHVyZS0xMCIsImh0bSI6IlBBVENIIiwiaHR1IjoiaHR0cHM6Ly9hcGkuZXhhbXBsZS5jb20vdjEvaXRlbXMvMTIzIiwiaWF0IjoxNzAwMDAwMDAwLCJhdGgiOiJKWmMyZWVzSVBuLTJNVEhoS0VlZl9SUjRzR0M5Yk96VUh2WG9kV2JCYzFrIiwibm9uY2UiOiJzeW50aGV0aWMtcnMtbm9uY2UtMDQifQ",
+        "signature": "1pz364GDezELblu7zDZ4DURD55eGL6sNlbphEO2lvUgRwzCZ_ugzl0CwU3rFJ4O8oAxQ9vVN4fY9p2UXdX6Tpw"
+      }
+    }
+  ]
+}
