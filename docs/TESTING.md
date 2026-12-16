@@ -143,6 +143,23 @@ public requirements + threat model + sanitized seed fixtures
 
 Start this as a manual, advisory workflow. Promotion to an automated gate should happen only if the generated artifacts are deterministic, bounded, provider-independent at the correctness boundary, and demonstrably add unique coverage.
 
+## Packaged verifier qualification
+
+The Nix package build and static package check do not execute filesystem-sensitive
+tests inside the build sandbox: Linux user namespaces can expose the root
+directory as an unmapped overflow UID. The production verifier must reject
+that ownership rather than trust it.
+
+CI retains all three mandatory execution gates:
+
+- Native verifier release tests: `nix develop --command cargo test --release --locked -p keylix-verifier` (in addition to the workspace tests).
+- Static package check and cross-UID VM: `nix flake check` on x86_64-linux.
+- Packaged same-identity runtime smoke: `nix run .#verifier-package-smoke`, from a trusted-owner checkout whose ancestors are not writable by group or other. On Linux an unavailable SGID fixture fails qualification. A rootless CI job starting at namespace UID/GID 0:0 switches only the synthetic smoke process to mapped GID 27042; non-root execution retains its nonzero primary GID. No account or runner configuration changes are required.
+
+The static receipt is not runtime evidence, and the native smoke receipt is not
+cross-UID evidence. The existing VM gate remains mandatory and unchanged.
+Building a package alone is not qualification.
+
 ## CI policy
 
 Pull-request CI should fail on dependency advisories, formatting, lint, unit, integration/conformance, end-to-end, or documentation failures. Longer fuzz campaigns remain explicitly bounded/manual. AI-assisted discovery remains non-blocking until any useful output has been converted into ordinary deterministic tests or fixtures.

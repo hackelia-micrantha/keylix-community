@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "canonical_repository": "hackelia-micrantha/keylix",
-  "canonical_sha": "bf31dd5d0a1c13f16071959d7a417bb63199bb02",
-  "canonical_tree": "26b86859b51d05a73001dfa170cbb0009d9d5e79",
+  "canonical_sha": "2411c1b1b43955359da921299760a3087415c89a",
+  "canonical_tree": "459fb698381dd4a5c07fab8b8ba84e14f3405b18",
   "publication_policy": "allowlist-v1"
 }

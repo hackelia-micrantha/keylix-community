@@ -43,7 +43,7 @@ This suite supplements crate-local tests. A requirement is marked `Covered` only
 
 ## MCP SEP-1932 draft-profile suite
 
-MCP coverage is intentionally separate from the RFC/OAuth conformance crate and remains labeled as an experimental profile claim. The current Keylix profile identifier is `sep-1932-draft`, targeting `rmcp` 3.0.1 and the MCP 2026-07-28 specification generation.
+MCP coverage is intentionally separate from the RFC/OAuth conformance crate and remains labeled as an experimental profile claim. The current Keylix profile identifier is `sep-1932-draft`, targeting `rmcp` 3.9.0 and the MCP 2026-07-28 specification generation.
 
 The `keylix-mcp` integration suites exercise:
 

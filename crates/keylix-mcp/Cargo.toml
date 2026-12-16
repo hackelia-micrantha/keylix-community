@@ -15,7 +15,7 @@ http = "1"
 keylix-core.workspace = true
 keylix-dpop.workspace = true
 keylix-oauth.workspace = true
-rmcp = { version = "=3.0.1", default-features = false, features = ["client", "transport-streamable-http-client"] }
+rmcp = { version = "=3.9.0", default-features = false, features = ["client", "transport-streamable-http-client"] }
 sse-stream = "0.2.4"
 
 [lints]

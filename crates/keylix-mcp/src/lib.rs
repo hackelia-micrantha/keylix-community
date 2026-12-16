@@ -36,9 +36,9 @@ const AUTHORIZATION_HEADER: HeaderName = HeaderName::from_static("authorization"
 pub const SEP_1932_DRAFT_PROFILE: &str = "sep-1932-draft";
 
 /// Official `rmcp` release against which this adapter is intentionally pinned.
-pub const RMCP_ADAPTER_VERSION: &str = "3.0.1";
+pub const RMCP_ADAPTER_VERSION: &str = "3.9.0";
 
-/// MCP specification generation supported by `rmcp` 3.0.x.
+/// MCP specification generation supported by the pinned `rmcp` release.
 pub const MCP_SPEC_VERSION: &str = "2026-07-28";
 
 /// Maturity of an MCP authorization profile.

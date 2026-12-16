@@ -38,7 +38,10 @@
           src = self;
           cargoLock.lockFile = ./Cargo.lock;
           cargoBuildFlags = [ "-p" "keylix-verifier" ];
-          cargoTestFlags = [ "-p" "keylix-verifier" ];
+          # The Linux Nix build namespace may expose / as overflow UID 65534.
+          # Run the full verifier release test suite in native CI instead.
+          # Never relax the verifier's trusted-owner checks to fit the sandbox.
+          doCheck = false;
           dontUseCmakeConfigure = true;
           dontUseNinjaBuild = true;
           dontUseNinjaCheck = true;
@@ -65,87 +68,29 @@
             platforms = pkgs.lib.platforms.unix;
           };
         };
-    in {
-      packages = forAllSystems (pkgs:
-        let verifier = verifierFor pkgs;
-        in {
-          keylix-verifier = verifier;
-          default = verifier;
-        });
+      # Runtime ownership checks require a real root-compatible namespace.
+      # Keep the original same-identity smoke outside the Nix build sandbox.
+      verifierPackageSmokeFor = pkgs: verifier:
+        pkgs.writeShellScript "keylix-verifier-package-smoke" ''
+            set -Eeuo pipefail
+            trap 'rc=$?; printf "verifier package smoke failed at line %s (exit %s)\n" "$LINENO" "$rc" >&2; exit "$rc"' ERR
+            export PATH="${pkgs.lib.makeBinPath ([ verifier pkgs.python3 pkgs.coreutils ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.acl pkgs.util-linux ])}:$PATH"
 
-      apps = forAllSystems (pkgs: {
-        keylix-verifier = {
-          type = "app";
-          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.keylix-verifier}/bin/keylix-verifier";
-        };
-        default = self.apps.${pkgs.stdenv.hostPlatform.system}.keylix-verifier;
-      });
-
-      devShells = forAllSystems (pkgs:
-        let
-          stableRust = stableRustFor pkgs;
-          nightlyRust = pkgs.rust-bin.selectLatestNightlyWith (toolchain:
-            toolchain.minimal.override {
-              extensions = [ "rust-src" ];
-            });
-          commonPackages = with pkgs; [
-            bash
-            cacert
-            cmake
-            coreutils
-            curl
-            findutils
-            gh
-            git
-            gnutar
-            gzip
-            ninja
-            perl
-            pkg-config
-            python3
-          ];
-        in {
-          default = pkgs.mkShell {
-            packages = [ stableRust ] ++ commonPackages;
-            RUST_BACKTRACE = "1";
-          };
-
-          fuzz = pkgs.mkShell {
-            packages = [ nightlyRust ] ++ commonPackages;
-            RUST_BACKTRACE = "1";
-          };
-        });
-
-      checks = forAllSystems (pkgs:
-        let
-          stableRust = stableRustFor pkgs;
-          verifier = verifierFor pkgs;
-        in {
-          toolchain = pkgs.runCommand "keylix-toolchain-check" {
-            nativeBuildInputs = [ stableRust pkgs.python3 ];
-          } ''
-            rustc --version | grep -F '1.88.0'
-            cargo --version
-            cargo clippy --version
-            cargo fmt --version
-            python3 --version
-            touch $out
-          '';
-
-          verifier-package = pkgs.runCommand "keylix-verifier-package-check" {
-            nativeBuildInputs =
-              [ verifier pkgs.python3 pkgs.coreutils ]
-              ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.acl ];
-          } ''
-            set -euo pipefail
-
-            keylix-verifier --help | grep -F -- '--replay-dir'
-            keylix-verifier --help | grep -F -- '--socket-group-gid'
-            keylix-verifier --version | grep -F 'keylix-verifier 0.1.0'
-            test -f ${verifier}/share/man/man1/keylix-verifier.1.gz
-            test -f ${verifier}/share/doc/keylix-verifier/VERIFIER_PROTOCOL.md
-
-            smoke="$TMPDIR/keylix-verifier-package-smoke"
+            # The rootless JIT runner starts jobs as namespace UID/GID 0:0.
+            # Use the existing cross-UID VM's synthetic transport GID for this
+            # process only; never alter the host's accounts or group mappings.
+            if [[ "$(uname -s)" == Linux && "$(id -g)" == 0 ]]; then
+              if [[ "$(id -u)" != 0 ]]; then
+                echo "verifier smoke requires a nonzero primary transport GID" >&2
+                exit 1
+              fi
+              exec setpriv --regid 27042 --clear-groups -- "$0" "$@"
+            fi
+            scratch="$(mktemp -d "$(pwd -P)/.kx.XXXXXX")"
+            trap 'rm -rf -- "$scratch"' EXIT
+            (
+            export TMPDIR="$scratch"
+            smoke="$TMPDIR/a"
             install -d -m 0700 "$smoke" "$smoke/run" "$smoke/replay"
             cat >"$smoke/peers.json" <<'EOF'
             {"schema_version":1,"peers":[{"id":"package-smoke","secret_base64url":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}
@@ -153,7 +98,7 @@
             chmod 0600 "$smoke/peers.json"
 
             keylix-verifier \
-              --socket "$smoke/run/verifier.sock" \
+              --socket "$smoke/run/s" \
               --peer-credentials "$smoke/peers.json" \
               --replay-dir "$smoke/replay" \
               >"$smoke/stdout.log" 2>"$smoke/stderr.log" &
@@ -164,7 +109,7 @@
             }
             trap cleanup EXIT
 
-            python3 - "$smoke/run/verifier.sock" <<'PY'
+            python3 - "$smoke/run/s" <<'PY'
             import base64
             import hashlib
             import hmac
@@ -262,18 +207,19 @@
                 local path=$1
                 # Model external supervisor provisioning. The verifier process
                 # validates this state but never changes SGID itself.
-                if ! install -d -m 2710 "$path"; then
+                local fixture_gid mode
+                fixture_gid="$(id -g)"
+                if [[ "$fixture_gid" == 0 ]] || ! install -d -g "$fixture_gid" -m 2710 "$path"; then
                   return 77
                 fi
-                local mode
                 mode="$(stat -c '%a' "$path")"
-                if [[ "$mode" != "2710" ]]; then
+                if [[ "$mode" != "2710" || "$(stat -c '%g' "$path")" != "$fixture_gid" ]]; then
                   rmdir "$path" 2>/dev/null || true
                   return 77
                 fi
               }
 
-              group_smoke="$TMPDIR/keylix-verifier-group-socket-smoke"
+              group_smoke="$TMPDIR/b"
               install -d -m 0700 "$group_smoke" "$group_smoke/replay"
               if create_setgid_socket_dir "$group_smoke/run"; then
                 cp "$smoke/peers.json" "$group_smoke/peers.json"
@@ -284,7 +230,7 @@
                 (
                   umask 0117
                   exec keylix-verifier \
-                  --socket "$group_smoke/run/verifier.sock" \
+                  --socket "$group_smoke/run/s" \
                   --socket-group-gid "$transport_gid" \
                   --peer-credentials "$group_smoke/peers.json" \
                   --replay-dir "$group_smoke/replay" \
@@ -297,7 +243,7 @@
               }
                 trap cleanup_group EXIT
 
-                socket_path="$group_smoke/run/verifier.sock"
+                socket_path="$group_smoke/run/s"
                 for _ in $(seq 1 250); do
                   [[ -S "$socket_path" ]] && break
                   sleep 0.02
@@ -312,7 +258,7 @@
               if (
                 umask 0117
                 exec keylix-verifier \
-                  --socket "$group_smoke/run/verifier.sock" \
+                  --socket "$group_smoke/run/s" \
                   --socket-group-gid "$transport_gid" \
                   --peer-credentials "$group_smoke/peers.json" \
                   --replay-dir "$group_smoke/replay" \
@@ -326,7 +272,7 @@
               cleanup_group
               trap - EXIT
 
-              acl_smoke="$TMPDIR/keylix-verifier-acl-negative"
+              acl_smoke="$TMPDIR/c"
               install -d -m 0700 "$acl_smoke" "$acl_smoke/replay"
               create_setgid_socket_dir "$acl_smoke/run"
               cp "$smoke/peers.json" "$acl_smoke/peers.json"
@@ -336,7 +282,7 @@
               if (
                 umask 0117
                 exec keylix-verifier \
-                  --socket "$acl_smoke/run/verifier.sock" \
+                  --socket "$acl_smoke/run/s" \
                   --socket-group-gid "$acl_gid" \
                   --peer-credentials "$acl_smoke/peers.json" \
                   --replay-dir "$acl_smoke/replay" \
@@ -345,9 +291,9 @@
                 echo "group socket profile accepted a POSIX ACL" >&2
                 exit 1
               fi
-              test ! -S "$acl_smoke/run/verifier.sock"
+              test ! -S "$acl_smoke/run/s"
 
-              umask_smoke="$TMPDIR/keylix-verifier-umask-negative"
+              umask_smoke="$TMPDIR/d"
               install -d -m 0700 "$umask_smoke" "$umask_smoke/replay"
               create_setgid_socket_dir "$umask_smoke/run"
               cp "$smoke/peers.json" "$umask_smoke/peers.json"
@@ -356,7 +302,7 @@
               if (
                 umask 0022
                 exec keylix-verifier \
-                  --socket "$umask_smoke/run/verifier.sock" \
+                  --socket "$umask_smoke/run/s" \
                   --socket-group-gid "$umask_gid" \
                   --peer-credentials "$umask_smoke/peers.json" \
                   --replay-dir "$umask_smoke/replay" \
@@ -365,21 +311,106 @@
                 echo "group socket profile accepted unsafe process umask" >&2
                 exit 1
               fi
-              test ! -S "$umask_smoke/run/verifier.sock"
+              test ! -S "$umask_smoke/run/s"
               sgid_smoke_status=executed_same_identity
               else
                 fixture_status=$?
-                if [[ "$fixture_status" -ne 77 ]]; then
-                  exit "$fixture_status"
-                fi
-                echo "skipping privileged SGID transport smoke: sandbox forbids supervisor fixture"
-                sgid_smoke_status=skipped_fixture
+                echo "SGID supervisor fixture unavailable; runtime qualification failed" >&2
+                exit "$fixture_status"
               fi
             fi
 
             # Report execution branch, not a simulated security pass.
             printf 'schema_version=1\nsgid_smoke=%s\ncross_uid_smoke=not_run\n' \
-              "$sgid_smoke_status" > "$out"
+              "$sgid_smoke_status"
+            )
+        '';
+    in {
+      packages = forAllSystems (pkgs:
+        let verifier = verifierFor pkgs;
+        in {
+          keylix-verifier = verifier;
+          default = verifier;
+        });
+
+      apps = forAllSystems (pkgs: {
+        keylix-verifier = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.keylix-verifier}/bin/keylix-verifier";
+        };
+        verifier-package-smoke = {
+          type = "app";
+          program = "${verifierPackageSmokeFor pkgs self.packages.${pkgs.stdenv.hostPlatform.system}.keylix-verifier}";
+        };
+        default = self.apps.${pkgs.stdenv.hostPlatform.system}.keylix-verifier;
+      });
+
+      devShells = forAllSystems (pkgs:
+        let
+          stableRust = stableRustFor pkgs;
+          nightlyRust = pkgs.rust-bin.selectLatestNightlyWith (toolchain:
+            toolchain.minimal.override {
+              extensions = [ "rust-src" ];
+            });
+          commonPackages = with pkgs; [
+            bash
+            cacert
+            cmake
+            coreutils
+            curl
+            findutils
+            gh
+            git
+            gnutar
+            gzip
+            ninja
+            perl
+            pkg-config
+            python3
+          ];
+        in {
+          default = pkgs.mkShell {
+            packages = [ stableRust ] ++ commonPackages;
+            RUST_BACKTRACE = "1";
+          };
+
+          fuzz = pkgs.mkShell {
+            packages = [ nightlyRust ] ++ commonPackages;
+            RUST_BACKTRACE = "1";
+          };
+        });
+
+      checks = forAllSystems (pkgs:
+        let
+          stableRust = stableRustFor pkgs;
+          verifier = verifierFor pkgs;
+        in {
+          toolchain = pkgs.runCommand "keylix-toolchain-check" {
+            nativeBuildInputs = [ stableRust pkgs.python3 ];
+          } ''
+            rustc --version | grep -F '1.88.0'
+            cargo --version
+            cargo clippy --version
+            cargo fmt --version
+            python3 --version
+            touch $out
+          '';
+
+          verifier-package = pkgs.runCommand "keylix-verifier-package-check" {
+            nativeBuildInputs =
+              [ verifier pkgs.coreutils ];
+          } ''
+            set -euo pipefail
+
+            keylix-verifier --help | grep -F -- '--replay-dir'
+            keylix-verifier --help | grep -F -- '--socket-group-gid'
+            keylix-verifier --version | grep -F 'keylix-verifier 0.1.0'
+            test -f ${verifier}/share/man/man1/keylix-verifier.1.gz
+            test -f ${verifier}/share/doc/keylix-verifier/VERIFIER_PROTOCOL.md
+
+            # This receipt is deliberately static; runtime checks have their
+            # own mandatory native and cross-UID qualification gates.
+            printf 'schema_version=2\npackage_static=passed\nruntime_smoke=not_run\n' > "$out"
           '';
         } // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
           # Qualified in a disposable NixOS VM, where two real service UIDs and
