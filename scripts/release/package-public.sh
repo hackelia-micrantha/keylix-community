@@ -130,7 +130,7 @@ PY
 # authority and registry credentials are intentionally never available to CI.
 # --allow-dirty exists only for the canonical unpublished projection which may
 # stage a new public tree; the final registry operator must use a CLEAN commit.
-if ! cargo publish --dry-run --locked --allow-dirty -p keylix-core \
+if ! cargo publish --dry-run --locked --allow-dirty -p keylix-core --registry crates-io \
     > "$output/core-publish-dry-run.log" 2>&1; then
   cat "$output/core-publish-dry-run.log" >&2
   echo "keylix-core non-upload publish dry run failed" >&2

@@ -31,7 +31,7 @@ The current adapter targets:
 - SEP: `SEP-1932`;
 - profile identifier: `sep-1932-draft`;
 - profile status: Draft;
-- official Rust MCP SDK: `rmcp` 3.0.1;
+- official Rust MCP SDK: `rmcp` 3.0.1 at the original decision (current pinned adapter: 3.9.0);
 - MCP specification generation: `2026-07-28`.
 
 Client-side integration wraps the official `rmcp::StreamableHttpClient` extension point. Each MCP HTTP attempt receives `Authorization: DPoP <token>` and a fresh `DPoP` proof; pre-existing authorization/proof headers are rejected instead of merged or downgraded. Authorization-server and resource-server nonce state remain separately scoped and use the bounded retry behavior owned by `keylix-oauth`.

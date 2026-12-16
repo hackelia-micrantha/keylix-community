@@ -126,7 +126,15 @@ fn kx_mcp_005_profile_is_explicitly_draft_and_no_unknown_profile_downgrades() {
     assert_eq!(metadata.profile, SEP_1932_DRAFT_PROFILE);
     assert_eq!(metadata.status, ProfileStatus::Draft);
     assert_eq!(metadata.rmcp_version, RMCP_ADAPTER_VERSION);
+    // Bind advertised metadata to the exact dependency requirement.
+    let manifest = include_str!("../Cargo.toml");
+    let pin = format!("rmcp = {{ version = \"={}\",", metadata.rmcp_version);
+    assert!(manifest.lines().any(|line| line.starts_with(&pin)));
     assert_eq!(metadata.mcp_spec_version, MCP_SPEC_VERSION);
+    assert_eq!(
+        metadata.mcp_spec_version,
+        rmcp::model::ProtocolVersion::LATEST.to_string()
+    );
     assert!(require_profile(SEP_1932_DRAFT_PROFILE).is_ok());
     assert!(require_profile("sep-1932-stable").is_err());
 }

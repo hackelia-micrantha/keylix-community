@@ -232,7 +232,7 @@ A proof is generated per HTTP request/attempt, not per tool invocation or sessio
 
 ### Current profile status
 
-The implemented adapter targets the explicit `sep-1932-draft` profile, `rmcp` 3.0.1, and MCP 2026-07-28. SEP-1932 remains Draft, so the adapter is intentionally experimental and version-aware rather than represented as stable MCP conformance.
+The implemented adapter targets the explicit `sep-1932-draft` profile, `rmcp` 3.9.0, and MCP 2026-07-28. SEP-1932 remains Draft, so the adapter is intentionally experimental and version-aware rather than represented as stable MCP conformance.
 
 The client integration wraps the official `rmcp::StreamableHttpClient` extension point. It attaches `Authorization: DPoP <token>` plus a fresh proof to each HTTP attempt, supports separately scoped AS/RS nonce state through `keylix-oauth`, rejects conflicting Authorization/DPoP headers before dispatch, and never converts a required DPoP flow into Bearer. The token-endpoint integration verifies the DPoP proof key used to establish the bound-token relationship.
 
